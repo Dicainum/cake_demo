@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавление товара</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #fff0f5; padding: 40px; color: #4a4a4a; display: flex; justify-content: center; margin: 0; }
+        .form-container { width: 100%; max-width: 500px; background: white; padding: 40px; border-radius: 15px; box-shadow: 0 8px 25px rgba(216, 112, 147, 0.15); border: 1px solid #fce4ec; }
+        h2 { color: #d87093; text-align: center; margin-top: 0; margin-bottom: 25px; }
+        p { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #777; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #f8ceda; border-radius: 8px; box-sizing: border-box; outline: none; transition: 0.3s; font-family: inherit; color: #555; }
+        input:focus, select:focus, textarea:focus { border-color: #f48fb1; box-shadow: 0 0 5px rgba(244, 143, 177, 0.2); }
+        .btn-save { background: #f48fb1; color: white; padding: 14px; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-size: 1.1em; font-weight: bold; transition: 0.3s; margin-top: 15px; box-shadow: 0 4px 10px rgba(244, 143, 177, 0.3); }
+        .btn-save:hover { background: #f06292; transform: translateY(-1px); }
+        .btn-cancel { display: block; text-align: center; margin-top: 15px; color: #d87093; text-decoration: none; transition: 0.3s; font-weight: 500; }
+        .btn-cancel:hover { color: #c2185b; }
+    </style>
+</head>
+<body>
+<div class="form-container">
+    <h2>{% if is_edit %}Редактирование: {{ product.name }}{% else %}Новый{% endif %}</h2>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-save">Сохранить</button>
+        <a href="{% url 'product_list' %}" class="btn-cancel">Отмена</a>
+    </form>
+</div>
+</body>
+</html>

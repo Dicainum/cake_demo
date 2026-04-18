@@ -1,0 +1,194 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Кондитерская CAKES</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #fff0f5; color: #4a4a4a; }
+        header { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 15px 30px; border-bottom: 2px solid #fce4ec; box-shadow: 0 2px 10px rgba(216,112,147,0.05); }
+        .logo img { height: 70px; }
+        .user-info p { margin: 0 0 5px 0; }
+        .user-info a { color: #d87093; text-decoration: none; transition: 0.3s; font-weight: 500; }
+        .user-info a:hover { color: #f06292; }
+        
+        .catalog { display: flex; flex-direction: column; gap: 20px; padding: 30px; max-width: 1200px; margin: 0 auto; }
+        
+        .product-card { 
+            display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+            border: 1px solid #fce4ec; border-radius: 15px; padding: 20px; width: 100%; box-sizing: border-box;
+            background: white; transition: 0.3s; box-shadow: 0 4px 15px rgba(216,112,147,0.08);
+        }
+        .product-card:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(216,112,147,0.15); }
+
+        /* Мягкие цвета статусов */
+        .high-discount { background-color: #fff5f7 !important; border: 1px solid #f8ceda; }
+        .out-of-stock { background-color: #fcf8f9 !important; opacity: 0.8; }
+
+        .product-media-zone { flex: 0 0 220px; display: flex; flex-direction: column; align-items: center; gap: 10px; border-right: 1px solid #fce4ec; padding-right: 20px; }
+        .product-media-zone img { width: 160px; height: 160px; object-fit: cover; border-radius: 12px; }
+        
+        .product-info-zone { flex: 1; padding: 0 40px; display: flex; flex-direction: column; gap: 10px; }
+        .product-info-zone h3 { margin: 0; color: #d87093; font-size: 1.6em; }
+
+        .product-discount-zone { flex: 0 0 130px; display: flex; justify-content: center; align-items: center; font-size: 2.2em; font-weight: bold; border-left: 1px solid #fce4ec; }
+
+        .price-block { margin-top: 10px; }
+        .old-price { text-decoration: line-through; color: #bcaaa4; margin-right: 12px; font-size: 1.1em; }
+        .current-price { color: #d87093; font-weight: bold; font-size: 1.5em; }
+
+        .admin-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        .admin-actions button { width: 100%; padding: 10px; cursor: pointer; border-radius: 8px; border: none; font-weight: bold; transition: 0.3s; }
+        .btn-edit { background: #ffe4e1; color: #d87093; }
+        .btn-edit:hover { background: #f8ceda; }
+        .btn-delete { background: #fff0f5; color: #e57373; }
+        .btn-delete:hover { background: #ffebee; }
+        
+        .filter-block { text-align: center; background: #fff; padding: 20px; margin: 20px auto; max-width: 800px; border-radius: 15px; box-shadow: 0 4px 15px rgba(216,112,147,0.08); border: 1px solid #fce4ec; }
+        .filter-block input, .filter-block select { padding: 12px; margin: 5px; border: 1px solid #f8ceda; border-radius: 8px; outline: none; color: #555; }
+        .filter-block input:focus, .filter-block select:focus { border-color: #f48fb1; }
+        
+        .btn-main-add { background-color: #f48fb1; color: white; padding: 15px 40px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 1.1em; display: inline-block; transition: 0.3s; box-shadow: 0 4px 15px rgba(244, 143, 177, 0.4); }
+        .btn-main-add:hover { background-color: #f06292; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(244, 143, 177, 0.6); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <img src="{% static 'images/Icon.ico' %}" alt="Лого Торты">
+    </div>
+    <div class="user-info">
+        <p>Вы вошли как: <strong>{{ full_name }} ({{ user_role }})</strong></p>
+        {% if user_role != 'Гость' %}
+            <a href="{% url 'logout' %}">Выйти</a>
+        {% else %}
+            <a href="{% url 'login' %}">Войти</a>
+        {% endif %}
+
+        {% if user_role == 'Менеджер' or user_role == 'Администратор' %}
+            <a href="{% url 'order_list' %}" style="margin-left: 15px; font-weight: bold;">Заказы</a>
+        {% endif %}
+    </div>
+</header>
+
+<h1 style="text-align: center; color: #d87093;">Витрина десертов</h1>
+
+{% if show_filters %}
+<div class="filter-block">
+    <form method="get" id="filter-form">
+        <input type="text" name="search" id="search-input" placeholder="Поиск по названию и описанию..." value="{{ request.GET.search }}" style="width: 300px;">
+        
+        <select name="category" class="auto-submit">
+            <option value="">Все категории</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>
+                    {{ cat.category }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <input type="text" name="type" class="auto-submit-input" placeholder="Тип (напр. бисквитный)" value="{{ request.GET.type }}">
+
+        <select name="brand" class="auto-submit">
+            <option value="">Все кондитерские</option>
+            {% for b in brands %}
+                <option value="{{ b.id }}" {% if request.GET.brand == b.id|stringformat:"s" %}selected{% endif %}>
+                    {{ b.brand }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="sort" class="auto-submit">
+            <option value="">Сортировать по:</option>
+            <option value="price_asc" {% if request.GET.sort == 'price_asc' %}selected{% endif %}>Цена (возр.)</option>
+            <option value="price_desc" {% if request.GET.sort == 'price_desc' %}selected{% endif %}>Цена (убыв.)</option>
+            <option value="name_asc" {% if request.GET.sort == 'name_asc' %}selected{% endif %}>Название (А-Я)</option>
+            <option value="discount_desc" {% if request.GET.sort == 'discount_desc' %}selected{% endif %}>Макс. скидка</option>
+        </select>
+    </form>
+</div>
+{% endif %}
+
+{% if user_role == 'Администратор' %}
+<div style="width: 100%; margin: 30px 0; text-align: center;">
+    <a href="{% url 'product_add' %}" class="btn-main-add">+ Добавить новый</a>
+</div>
+{% endif %}
+
+<div class="catalog">
+    {% for product in products %}
+    <div class="product-card 
+        {% if product.amount == 0 %} out-of-stock 
+        {% elif product.discount > 15 %} high-discount 
+        {% endif %}">
+        
+        <div class="product-media-zone">
+            <div class="product-image">
+                {% if product.image %}
+                    <img src="/media/{{ product.image }}" alt="{{ product.name }}">
+                {% else %}
+                    <img src="{% static 'images/picture.png' %}" alt="Тортик">
+                {% endif %}
+            </div>
+
+            {% if user_role == 'Администратор' %}
+            <div class="admin-actions">
+                <a href="{% url 'product_edit' product.id %}" style="text-decoration:none;"><button class="btn-edit">✏ Изменить</button></a>
+                <a href="{% url 'product_delete' product.id %}" style="text-decoration:none;" onclick="return confirm('Убрать торт из меню?')">
+                    <button class="btn-delete">🗑 Удалить</button>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="product-info-zone">
+            <h3>{{ product.name }}</h3>
+            <div><strong>Тип:</strong> {{ product.type }}</div>
+            <div><strong>Кондитерская:</strong> {{ product.brand.brand }}</div>
+            <div><strong>Описание:</strong> {{ product.description|truncatechars:120 }}</div>
+            <div><strong>Осталось:</strong> {{ product.amount }} шт.</div>
+            
+            <div class="price-block">
+                {% if product.discount > 0 %}
+                    <span class="old-price">{{ product.price }} руб.</span>
+                    <span class="current-price">{{ product.total_price|floatformat:2 }} руб.</span>
+                {% else %}
+                    <span class="current-price">{{ product.price }} руб.</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="product-discount-zone">
+            {% if product.discount > 0 %}
+                <span style="color: #f48fb1;">-{{ product.discount }}%</span>
+            {% else %}
+                <span style="opacity: 0.3; font-size: 0.6em;">CAKE</span>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <p style="text-align: center; color: #888; font-size: 1.2em;">Нет в наличии</p>
+    {% endfor %}
+</div>
+
+<script>
+    const filterForm = document.getElementById('filter-form');
+    const searchInput = document.getElementById('search-input');
+    const autoSubmits = document.querySelectorAll('.auto-submit');
+
+    let debounceTimer;
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => filterForm.submit(), 600);
+        });
+    }
+
+    autoSubmits.forEach(el => {
+        el.addEventListener('change', () => filterForm.submit());
+    });
+</script>
+
+</body>
+</html>
